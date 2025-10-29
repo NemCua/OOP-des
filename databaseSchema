@@ -1,0 +1,79 @@
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    fullname VARCHAR(100) DEFAULT 'User', -- tên mặc định
+    email VARCHAR(100) UNIQUE,
+    address TEXT,
+    status BOOLEAN DEFAULT TRUE
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE accounts (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL,                        -- liên kết đến user
+    password VARCHAR(255) NOT NULL,              -- mật khẩu đăng nhập
+    role VARCHAR(20) DEFAULT 'customer',         -- vai trò người dùng
+    status BOOLEAN DEFAULT TRUE,                 -- tài khoản còn hoạt động không
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,                    -- tên sản phẩm
+    price NUMERIC(12,2) NOT NULL,                  -- giá
+    description TEXT,                              -- mô tả chi tiết
+    stock INT DEFAULT 0,                           -- tồn kho hiện tại
+    sold INT DEFAULT 0,                            -- đã bán bao nhiêu
+    category VARCHAR(50),                          -- loại: console, controller, accessory, ...
+    image_url TEXT,                                -- link ảnh
+    power VARCHAR(50),                             -- ví dụ: 500W (chỉ dùng cho console)
+    status BOOLEAN DEFAULT TRUE,                   -- còn bán hay ngừng kinh doanh
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE carts (
+    id SERIAL PRIMARY KEY,
+    account_id INT NOT NULL,                            -- tài khoản sở hữu giỏ hàng
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_account_cart FOREIGN KEY (account_id)
+        REFERENCES accounts (id)
+        ON DELETE CASCADE
+);
+CREATE TABLE cart_items (
+    id SERIAL PRIMARY KEY,
+    cart_id INT NOT NULL,                               -- giỏ hàng nào
+    product_id INT NOT NULL,                            -- sản phẩm nào
+    quantity INT DEFAULT 1 CHECK (quantity > 0),        -- số lượng
+    CONSTRAINT fk_cart FOREIGN KEY (cart_id)
+        REFERENCES carts (id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_product_cart FOREIGN KEY (product_id)
+        REFERENCES products (id)
+        ON DELETE SET NULL,
+    CONSTRAINT unique_cart_product UNIQUE (cart_id, product_id) -- tránh trùng sản phẩm
+);
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    account_id INT NOT NULL,                               -- tài khoản tạo đơn
+    total_amount NUMERIC(12,2) DEFAULT 0,                  -- tổng tiền đơn hàng
+    status VARCHAR(20) DEFAULT 'pending',                  -- pending, paid, cancelled, shipped,...
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_order_account FOREIGN KEY (account_id)
+        REFERENCES accounts (id)
+        ON DELETE CASCADE
+);
+CREATE TABLE order_details (
+    id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL,                                 -- liên kết đơn hàng
+    product_id INT NOT NULL,                               -- sản phẩm trong đơn
+    quantity INT NOT NULL DEFAULT 1 CHECK (quantity > 0),  -- số lượng mua
+    CONSTRAINT fk_order FOREIGN KEY (order_id)
+        REFERENCES orders (id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_product FOREIGN KEY (product_id)
+        REFERENCES products (id)
+        ON DELETE SET NULL,
+    CONSTRAINT unique_order_product UNIQUE (order_id, product_id)
+);
